@@ -232,7 +232,7 @@ export default function AuthDialog({ initialMode, onClose }: AuthDialogProps) {
         <p className="mt-4 text-center text-xs leading-relaxed text-foreground/45">
           {isSignUp
             ? "Уже есть аккаунт? Переключитесь на вкладку «Войти»."
-            : "Аккаунт и семья общие с «Семейным бюджетом»."}
+            : "Аккаунт общий с другими приложениями — входить можно с тем же email."}
         </p>
       </div>
     </div>

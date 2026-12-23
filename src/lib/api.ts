@@ -22,11 +22,11 @@ function assertAffected(data: unknown[] | null, message: string): void {
 }
 
 // ---------------------------------------------------------------------------
-// Профиль и семья (общие таблицы fm_* с «Семейным бюджетом»)
+// Профиль и семья «Семейных планов» (собственные таблицы fp_*)
 // ---------------------------------------------------------------------------
 
 export async function ensureProfile(): Promise<string> {
-  const { data, error } = await db().rpc("fm_ensure_profile");
+  const { data, error } = await db().rpc("fp_ensure_profile");
   if (error) {
     throw error;
   }
@@ -43,15 +43,15 @@ type FamilyRow = {
 type MembershipRow = {
   role: FamilyRole;
   joined_at: string;
-  fm_families: FamilyRow | FamilyRow[] | null;
+  fp_families: FamilyRow | FamilyRow[] | null;
 };
 
 export async function loadMembership(
   userId: string,
 ): Promise<{ family: Family; role: FamilyRole } | null> {
   const { data, error } = await db()
-    .from("fm_members")
-    .select("role, joined_at, fm_families!inner(id, name, invite_code, owner_id)")
+    .from("fp_members")
+    .select("role, joined_at, fp_families!inner(id, name, invite_code, owner_id)")
     .eq("user_id", userId)
     .maybeSingle();
 
@@ -63,7 +63,7 @@ export async function loadMembership(
   }
 
   const row = data as unknown as MembershipRow;
-  const familyRow = Array.isArray(row.fm_families) ? row.fm_families[0] : row.fm_families;
+  const familyRow = Array.isArray(row.fp_families) ? row.fp_families[0] : row.fp_families;
   if (!familyRow) {
     return null;
   }
@@ -83,13 +83,13 @@ type MemberRow = {
   user_id: string;
   role: FamilyRole;
   joined_at: string;
-  fm_profiles: { display_name: string } | Array<{ display_name: string }> | null;
+  fp_profiles: { display_name: string } | Array<{ display_name: string }> | null;
 };
 
 export async function fetchMembers(familyId: string): Promise<Member[]> {
   const { data, error } = await db()
-    .from("fm_members")
-    .select("user_id, role, joined_at, fm_profiles(display_name)")
+    .from("fp_members")
+    .select("user_id, role, joined_at, fp_profiles(display_name)")
     .eq("family_id", familyId)
     .order("joined_at", { ascending: true });
 
@@ -98,7 +98,7 @@ export async function fetchMembers(familyId: string): Promise<Member[]> {
   }
 
   return ((data ?? []) as unknown as MemberRow[]).map((row) => {
-    const profile = Array.isArray(row.fm_profiles) ? row.fm_profiles[0] : row.fm_profiles;
+    const profile = Array.isArray(row.fp_profiles) ? row.fp_profiles[0] : row.fp_profiles;
     return {
       userId: row.user_id,
       role: row.role,
@@ -109,7 +109,7 @@ export async function fetchMembers(familyId: string): Promise<Member[]> {
 }
 
 export async function createFamily(name: string): Promise<string> {
-  const { data, error } = await db().rpc("fm_create_family", { p_name: name });
+  const { data, error } = await db().rpc("fp_create_family", { p_name: name });
   if (error) {
     throw error;
   }
@@ -117,7 +117,7 @@ export async function createFamily(name: string): Promise<string> {
 }
 
 export async function joinFamily(code: string): Promise<string> {
-  const { data, error } = await db().rpc("fm_join_family", { p_code: code });
+  const { data, error } = await db().rpc("fp_join_family", { p_code: code });
   if (error) {
     throw error;
   }
@@ -125,14 +125,14 @@ export async function joinFamily(code: string): Promise<string> {
 }
 
 export async function leaveFamily(familyId: string): Promise<void> {
-  const { error } = await db().rpc("fm_leave_family", { p_family_id: familyId });
+  const { error } = await db().rpc("fp_leave_family", { p_family_id: familyId });
   if (error) {
     throw error;
   }
 }
 
 export async function removeMember(familyId: string, userId: string): Promise<void> {
-  const { error } = await db().rpc("fm_remove_member", {
+  const { error } = await db().rpc("fp_remove_member", {
     p_family_id: familyId,
     p_user_id: userId,
   });
@@ -142,7 +142,7 @@ export async function removeMember(familyId: string, userId: string): Promise<vo
 }
 
 export async function regenerateInviteCode(familyId: string): Promise<string> {
-  const { data, error } = await db().rpc("fm_regenerate_invite_code", {
+  const { data, error } = await db().rpc("fp_regenerate_invite_code", {
     p_family_id: familyId,
   });
   if (error) {
@@ -153,7 +153,7 @@ export async function regenerateInviteCode(familyId: string): Promise<string> {
 
 export async function renameFamily(familyId: string, name: string): Promise<void> {
   const { data, error } = await db()
-    .from("fm_families")
+    .from("fp_families")
     .update({ name })
     .eq("id", familyId)
     .select("id");
@@ -165,7 +165,7 @@ export async function renameFamily(familyId: string, name: string): Promise<void
 
 export async function updateProfileName(userId: string, name: string): Promise<void> {
   const { data, error } = await db()
-    .from("fm_profiles")
+    .from("fp_profiles")
     .update({ display_name: name, updated_at: new Date().toISOString() })
     .eq("user_id", userId)
     .select("user_id");

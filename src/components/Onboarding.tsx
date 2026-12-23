@@ -149,8 +149,8 @@ export default function Onboarding() {
                 Присоединиться
               </h2>
               <p className="mt-1 text-sm leading-relaxed text-foreground/60">
-                Введите код приглашения из 8 символов — его можно посмотреть в настройках
-                семьи у любого участника.
+                Введите код приглашения из 8 символов — он начинается с P и действует
+                только в «Семейных планах».
               </p>
 
               <label className="mt-5 flex flex-col gap-1.5 text-sm font-medium">
@@ -172,7 +172,7 @@ export default function Onboarding() {
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  placeholder="ABCD2345"
+                  placeholder="P7K9M2XQ"
                   className={`${inputClass} text-center font-mono text-base uppercase tracking-[0.3em] placeholder:tracking-[0.3em] placeholder:text-foreground/25`}
                 />
               </label>
@@ -196,8 +196,9 @@ export default function Onboarding() {
           </div>
 
           <div className="mt-6 rounded-xl border border-foreground/10 bg-foreground/[0.02] px-4 py-3 text-center text-xs leading-relaxed text-foreground/50">
-            Семья общая с «Семейным бюджетом»: если вы уже создали её там, она откроется
-            здесь автоматически, а участники и код приглашения будут одинаковыми.
+            У «Семейных планов» своя семья и свой код приглашения — они не пересекаются
+            с «Семейным бюджетом». Если вы уже состоите в семье там, здесь создайте
+            семью заново или присоединитесь по коду из планов.
           </div>
 
           <p className="mt-4 text-center text-xs text-foreground/45">
