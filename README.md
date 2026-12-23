@@ -182,11 +182,34 @@ npm run build
 ```
 
 Статический сайт появится в `out/` — его можно выложить на обычный статический
-хостинг (Timeweb Cloud App Platform, GitHub Pages, Netlify и т. п.).
-Переменные `NEXT_PUBLIC_*` вшиваются в сборку на этапе `npm run build`, поэтому
-`.env.local` или переменные окружения CI должны быть заданы до сборки.
+хостинг. Переменные `NEXT_PUBLIC_*` вшиваются в сборку на этапе `npm run build`,
+поэтому `.env.local` или переменные окружения CI должны быть заданы до сборки.
 
-Порядок продового запуска:
+### Продовый деплой (Timeweb Cloud App Platform)
+
+- Репозиторий: `https://github.com/Sergey4396/family-plans` (ветка `main`)
+- Приложение Timeweb Cloud: `family-plans` (App Platform, тип `frontend`,
+  фреймворк `next.js`, Node 22, `index_dir: /out`, тариф `2801`, зона `ru-3` /
+  `msk-1`, проект «Общий проект»). ID приложения: `316189`.
+- Сайт: `https://sergey4396-family-plans-c69b.twc1.net`
+- Команда сборки на стороне Timeweb: `npm ci --include=dev && npm run build`.
+  Переменные `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY` заданы
+  в настройках приложения в Timeweb.
+- Автодеплой выключен: после пуша в `main` нужно запустить деплой в панели App
+  Platform или через API:
+
+  ```bash
+  curl -X POST \
+    -H "Authorization: Bearer $(cat ~/.config/timeweb/token)" \
+    -H "Content-Type: application/json" \
+    -d "{\"commit_sha\":\"$(git rev-parse HEAD)\"}" \
+    https://api.timeweb.cloud/api/v1/apps/316189/deploy
+  ```
+
+- Проверить статус последнего деплоя:
+  `GET https://api.timeweb.cloud/api/v1/apps/316189/deploys`.
+
+Порядок первичного запуска на новом хостинге:
 
 1. Применить миграцию `fp_*` в общем проекте Supabase (см. выше).
 2. Задать `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY` в
