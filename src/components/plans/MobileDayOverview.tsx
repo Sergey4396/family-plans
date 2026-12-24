@@ -84,9 +84,17 @@ export default function MobileDayOverview({
             Кто занят
           </h2>
         </div>
-        <span className="shrink-0 rounded-full bg-foreground/5 px-2.5 py-1 text-[11px] font-medium text-foreground/55">
-          {formatCount(plans.length, "план", "плана", "планов")}
-        </span>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          {overlappingIds.size > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-red-600 dark:text-red-400">
+              <AlertTriangleIcon className="h-3.5 w-3.5" />
+              Наложения: {overlappingIds.size}
+            </span>
+          )}
+          <span className="rounded-full bg-foreground/5 px-2.5 py-1 text-[11px] font-medium text-foreground/55">
+            {formatCount(plans.length, "план", "плана", "планов")}
+          </span>
+        </div>
       </div>
 
       <ul className="divide-y divide-foreground/[0.06] px-4">

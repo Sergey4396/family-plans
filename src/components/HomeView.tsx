@@ -50,7 +50,7 @@ type FormState =
   | { mode: "create"; date: string }
   | { mode: "edit"; plan: Plan };
 
-const PLANS_REFRESH_MS = 30000;
+const PLANS_REFRESH_MS = 10000;
 
 export default function HomeView() {
   const { user } = useAuth();

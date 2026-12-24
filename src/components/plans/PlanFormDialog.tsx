@@ -67,6 +67,17 @@ function cleanLine(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
+/** Подпись помощи с дорогой для списков занятости в форме. */
+function transportNote(plan: Plan): string {
+  if (plan.needsRide) {
+    return " · нужно отвезти";
+  }
+  if (plan.needsCar) {
+    return " · нужна машина";
+  }
+  return "";
+}
+
 const transportToggleBase =
   "flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40";
 
@@ -529,6 +540,7 @@ export default function PlanFormDialog({
                       {conflicts.own.map((plan) => (
                         <li key={plan.id}>
                           «{plan.title}» · {formatTimeRange(plan.startsAt, plan.endsAt)}
+                          {transportNote(plan)}
                         </li>
                       ))}
                     </ul>
@@ -560,7 +572,7 @@ export default function PlanFormDialog({
                           {plans
                             .map(
                               (plan) =>
-                                `${formatTimeRange(plan.startsAt, plan.endsAt)}, ${plan.title}`,
+                                `${formatTimeRange(plan.startsAt, plan.endsAt)}, ${plan.title}${transportNote(plan)}`,
                             )
                             .join("; ")}
                         </span>

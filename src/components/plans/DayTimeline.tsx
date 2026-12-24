@@ -53,6 +53,8 @@ const chipEmerald =
   "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300";
 const chipWarning =
   "inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-800 dark:text-amber-300";
+const chipDanger =
+  "inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-red-600 dark:text-red-400";
 
 export default function DayTimeline({
   dayPlans,
@@ -181,6 +183,12 @@ export default function DayTimeline({
               <span className={chipNeutral}>
                 {formatCount(plans.length, "план", "плана", "планов")}
               </span>
+              {overlappingIds.size > 0 && (
+                <span className={chipDanger}>
+                  <AlertTriangleIcon className="h-3.5 w-3.5" />
+                  Наложения: {overlappingIds.size}
+                </span>
+              )}
               {transport.rides.length > 0 && (
                 <span className={chipSky}>
                   <RouteIcon className="h-3.5 w-3.5" />
