@@ -247,8 +247,75 @@ export default function PlanDetailDialog({
         }
       >
         {/* Детали плана */}
-        <div className="fp-chat-scroll max-h-[43dvh] shrink-0 overflow-y-auto p-5 sm:p-6 md:max-h-none md:w-[42%] md:shrink">
-          <div className="flex flex-col gap-5">
+        <div className="fp-chat-scroll max-h-[40dvh] shrink-0 overflow-y-auto p-4 sm:p-5 md:max-h-none md:w-[42%] md:shrink md:p-6">
+          {/* Мобильная компактная сводка: больше места остаётся чату */}
+          <div className="flex flex-col gap-3 md:hidden">
+            <div className="rounded-xl border border-foreground/10 bg-foreground/[0.02] p-3.5">
+              <div className="flex items-start gap-2.5">
+                <ClockIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <div className="min-w-0">
+                  <p className="text-base font-semibold tracking-tight tabular-nums">
+                    {timeRange}
+                    {duration && (
+                      <span className="ml-1.5 text-xs font-normal text-foreground/50">
+                        · {duration}
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-xs text-foreground/50">{formattedDate}</p>
+                </div>
+              </div>
+              {plan.location && (
+                <div className="mt-2.5 flex items-start gap-2.5">
+                  <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-foreground/45" />
+                  <p className="min-w-0 break-words text-sm leading-snug">
+                    {plan.location}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {plan.needsRide ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300">
+                  <RouteIcon className="h-3.5 w-3.5" />
+                  Нужно отвезти
+                  <span className="font-normal text-foreground/50">· кто-то из семьи</span>
+                </span>
+              ) : plan.needsCar ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  <CarIcon className="h-3.5 w-3.5" />
+                  Нужна машина
+                  <span className="font-normal text-foreground/50">· едет за рулём</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/5 px-2.5 py-1 text-[11px] text-foreground/50">
+                  <InfoIcon className="h-3.5 w-3.5" />
+                  Помощь с дорогой не нужна
+                </span>
+              )}
+            </div>
+
+            {plan.note && (
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-foreground/45">
+                  Заметка
+                </p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/75">
+                  {plan.note}
+                </p>
+              </div>
+            )}
+
+            {!isOwn && (
+              <p className="text-xs leading-relaxed text-foreground/45">
+                Редактировать и удалять план может только его автор.
+              </p>
+            )}
+          </div>
+
+          {/* Десктоп: подробные карточки деталей */}
+          <div className="hidden md:flex md:flex-col md:gap-5">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
                 <ClockIcon className="h-5 w-5" />

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -12,25 +13,24 @@ import { useFamily } from "@/components/FamilyProvider";
 import FamilyChatPanel from "@/components/chat/FamilyChatPanel";
 import DateStrip from "@/components/plans/DateStrip";
 import DayTimeline from "@/components/plans/DayTimeline";
+import MobileDayOverview from "@/components/plans/MobileDayOverview";
 import PlanCard from "@/components/plans/PlanCard";
 import PlanDetailDialog from "@/components/plans/PlanDetailDialog";
 import PlanFormDialog from "@/components/plans/PlanFormDialog";
 import {
   AlertTriangleIcon,
   CalendarIcon,
+  ChevronRightIcon,
   MessageIcon,
   PlusIcon,
 } from "@/components/icons";
-import {
-  deleteGeneralMessage,
-  fetchGeneralMessages,
-  fetchPlans,
-  sendGeneralMessage,
-} from "@/lib/api";
+import { useGeneralChat } from "@/hooks/useGeneralChat";
+import { fetchPlans } from "@/lib/api";
 import { DAYS_IN_STRIP } from "@/lib/constants";
 import {
   addDays,
   dayStartIso,
+  formatChatTime,
   formatDayTitle,
   localDateKey,
   toISODate,
@@ -42,17 +42,15 @@ import { filterPlansForDay, getOverlappingPlanIds } from "@/lib/plans";
 import {
   cardClass,
   primaryButtonClass,
-  secondaryButtonClass,
   warningBoxClass,
 } from "@/lib/styles";
-import type { ChatMessage, Plan } from "@/lib/types";
+import type { Plan } from "@/lib/types";
 
 type FormState =
   | { mode: "create"; date: string }
   | { mode: "edit"; plan: Plan };
 
 const PLANS_REFRESH_MS = 30000;
-const CHAT_REFRESH_MS = 4000;
 
 export default function HomeView() {
   const { user } = useAuth();
@@ -73,11 +71,7 @@ export default function HomeView() {
   const [detailPlanId, setDetailPlanId] = useState<string | null>(null);
   const [formState, setFormState] = useState<FormState | null>(null);
 
-  const [generalMessages, setGeneralMessages] = useState<ChatMessage[]>([]);
-  const [generalLoading, setGeneralLoading] = useState(true);
-  const [generalError, setGeneralError] = useState<string | null>(null);
-  const generalSeqRef = useRef(0);
-  const generalMessagesRef = useRef<ChatMessage[]>([]);
+  const generalChat = useGeneralChat(familyId, userId);
 
   useEffect(() => {
     windowStartRef.current = windowStart;
@@ -189,6 +183,15 @@ export default function HomeView() {
 
   const dayUnavailable =
     Boolean(plansError) && !plansLoading && dayPlans.length === 0;
+  const showMobileOverview = !plansLoading && !dayUnavailable && dayPlans.length > 0;
+
+  const lastGeneralMessage =
+    generalChat.messages.length > 0
+      ? generalChat.messages[generalChat.messages.length - 1]
+      : null;
+  const lastGeneralAuthor = lastGeneralMessage
+    ? (memberById.get(lastGeneralMessage.userId)?.displayName ?? "Участник")
+    : "";
 
   function handleSelectDate(dateIso: string) {
     setSelectedDate(dateIso);
@@ -260,102 +263,6 @@ export default function HomeView() {
   }, []);
 
   // -------------------------------------------------------------------------
-  // Общий чат семьи
-  // -------------------------------------------------------------------------
-
-  const loadGeneralMessages = useCallback(
-    async (mode: "initial" | "silent") => {
-      if (!familyId) {
-        return;
-      }
-      const seq = ++generalSeqRef.current;
-      if (mode === "initial") {
-        setGeneralLoading(true);
-        setGeneralError(null);
-      }
-      try {
-        const data = await fetchGeneralMessages(familyId);
-        if (seq !== generalSeqRef.current) {
-          return;
-        }
-        generalMessagesRef.current = data;
-        setGeneralMessages(data);
-        setGeneralError(null);
-      } catch (err) {
-        if (seq !== generalSeqRef.current) {
-          return;
-        }
-        if (mode === "initial" || generalMessagesRef.current.length === 0) {
-          setGeneralError(translateError(err, "Не удалось загрузить чат семьи"));
-        }
-      } finally {
-        if (seq === generalSeqRef.current && mode === "initial") {
-          setGeneralLoading(false);
-        }
-      }
-    },
-    [familyId],
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-    async function start() {
-      await Promise.resolve();
-      if (!cancelled) {
-        await loadGeneralMessages("initial");
-      }
-    }
-    void start();
-
-    const tick = () => {
-      if (document.visibilityState === "visible") {
-        void loadGeneralMessages("silent");
-      }
-    };
-    const timer = window.setInterval(tick, CHAT_REFRESH_MS);
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        tick();
-      }
-    };
-    document.addEventListener("visibilitychange", handleVisibility);
-    window.addEventListener("focus", tick);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", handleVisibility);
-      window.removeEventListener("focus", tick);
-    };
-  }, [loadGeneralMessages]);
-
-  const handleSendGeneral = useCallback(
-    async (body: string) => {
-      generalSeqRef.current++;
-      const created = await sendGeneralMessage(familyId, userId, body);
-      const current = generalMessagesRef.current;
-      if (current.some((message) => message.id === created.id)) {
-        return;
-      }
-      const next = [...current, created];
-      generalMessagesRef.current = next;
-      setGeneralMessages(next);
-      setGeneralError(null);
-    },
-    [familyId, userId],
-  );
-
-  const handleDeleteGeneral = useCallback(async (messageId: string) => {
-    generalSeqRef.current++;
-    await deleteGeneralMessage(messageId);
-    const next = generalMessagesRef.current.filter(
-      (message) => message.id !== messageId,
-    );
-    generalMessagesRef.current = next;
-    setGeneralMessages(next);
-  }, []);
-
-  // -------------------------------------------------------------------------
   // Разметка
   // -------------------------------------------------------------------------
 
@@ -366,34 +273,31 @@ export default function HomeView() {
 
   return (
     <>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 sm:gap-5">
         <section className="fp-rise">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-center justify-between gap-3 lg:items-end">
             <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-[0.16em] text-accent">
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-accent lg:text-xs">
                 Планы семьи
               </p>
-              <h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
+              <h1 className="mt-0.5 text-2xl font-semibold tracking-tight lg:mt-1.5 lg:text-3xl">
                 Кто где и когда
               </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground/55 sm:text-[15px]">
+              <p className="mt-2 hidden max-w-2xl text-sm leading-relaxed text-foreground/55 sm:text-[15px] lg:block">
                 Отмечайте планы по часам — семья сразу видит, кто занят, кого нужно
                 отвезти и кому нужна машина. Детали удобно обсудить в чате события.
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <a
-                href="#family-chat"
-                className={`${secondaryButtonClass} xl:hidden`}
-              >
-                <MessageIcon className="h-4 w-4" />
-                Чат семьи
-              </a>
-              <button type="button" onClick={openCreate} className={primaryButtonClass}>
-                <PlusIcon className="h-4 w-4" />
-                Запланировать
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={openCreate}
+              aria-label="Запланировать"
+              className={`${primaryButtonClass} shrink-0 px-3.5 py-2.5 lg:px-4`}
+            >
+              <PlusIcon className="h-4 w-4" />
+              <span className="lg:hidden">План</span>
+              <span className="hidden lg:inline">Запланировать</span>
+            </button>
           </div>
         </section>
 
@@ -427,7 +331,8 @@ export default function HomeView() {
           </div>
         )}
 
-        <div className="fp-rise">
+        {/* Десктоп: сетка «участники × часы». На мобильном её заменяет сводка ниже. */}
+        <div className="fp-rise hidden lg:block">
           <DayTimeline
             dayPlans={dayPlans}
             members={members}
@@ -439,8 +344,19 @@ export default function HomeView() {
           />
         </div>
 
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-6">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
           <section aria-labelledby="day-plans-title" className="min-w-0">
+            {showMobileOverview && (
+              <div className="fp-rise mb-4 lg:hidden">
+                <MobileDayOverview
+                  dayPlans={dayPlans}
+                  members={members}
+                  currentUserId={userId}
+                  onOpenPlan={handleOpenPlan}
+                />
+              </div>
+            )}
+
             <div className="mb-3 flex items-end justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-foreground/40">
@@ -510,17 +426,47 @@ export default function HomeView() {
           </section>
 
           <FamilyChatPanel
-            messages={generalMessages}
-            loading={generalLoading}
-            loadError={generalError}
-            onRetry={() => void loadGeneralMessages("initial")}
-            onSend={handleSendGeneral}
-            onDelete={handleDeleteGeneral}
+            messages={generalChat.messages}
+            loading={generalChat.loading}
+            loadError={generalChat.error}
+            onRetry={generalChat.retry}
+            onSend={generalChat.sendMessage}
+            onDelete={generalChat.deleteMessage}
             currentUserId={userId}
             members={members}
             todayIso={todayIso}
           />
         </div>
+
+        {/* Мобильный превью общего чата: полный чат открывается по тапу. */}
+        <Link
+          href="/chat/"
+          className="group flex items-center gap-3 rounded-2xl border border-foreground/10 bg-background p-3.5 transition-colors active:bg-foreground/[0.03] lg:hidden"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <MessageIcon className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold tracking-tight">Чат семьи</span>
+              {lastGeneralMessage && (
+                <span className="shrink-0 text-[10px] text-foreground/35">
+                  {formatChatTime(lastGeneralMessage.createdAt, todayIso)}
+                </span>
+              )}
+            </span>
+            <span className="mt-0.5 block truncate text-xs text-foreground/50">
+              {lastGeneralMessage
+                ? `${lastGeneralAuthor}: ${lastGeneralMessage.body.replace(/\s+/g, " ")}`
+                : generalChat.loading
+                  ? "Загружаем сообщения…"
+                  : "Напишите первым — сообщения видят все участники семьи"}
+            </span>
+          </span>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground/5 text-foreground/45 transition-colors group-active:bg-foreground/10">
+            <ChevronRightIcon className="h-4 w-4" />
+          </span>
+        </Link>
 
         <p className="text-center text-xs leading-relaxed text-foreground/40">
           Планы и сообщения видят только участники вашей семьи.

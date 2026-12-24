@@ -33,7 +33,7 @@ export default function FamilyChatPanel({
     <section
       id="family-chat"
       aria-labelledby="family-chat-title"
-      className={`flex h-[560px] scroll-mt-24 flex-col overflow-hidden rounded-2xl border border-foreground/10 bg-background xl:sticky xl:top-20 xl:h-[calc(100dvh-7rem)] xl:max-h-[720px] ${className}`}
+      className={`hidden h-[560px] shrink-0 flex-col overflow-hidden rounded-2xl border border-foreground/10 bg-background lg:sticky lg:top-20 lg:flex lg:h-[calc(100dvh-7rem)] lg:max-h-[720px] ${className}`}
     >
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-foreground/10 px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">

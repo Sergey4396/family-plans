@@ -70,116 +70,125 @@ export default function DateStrip({
     const left = chip.offsetLeft;
     const right = left + chip.offsetWidth;
     if (left < container.scrollLeft || right > container.scrollLeft + container.clientWidth) {
-      container.scrollTo({ left: Math.max(0, left - 8), behavior: "smooth" });
+      container.scrollTo({ left: Math.max(0, left - 12), behavior: "smooth" });
     }
   }, [selectedDate, windowStart]);
 
   return (
-    <section aria-label="Выбор дня" className="rounded-2xl border border-foreground/10 bg-background p-2 sm:p-2.5">
-      <div className="mb-1.5 flex items-center justify-between gap-2 px-1.5">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-foreground/40">
-          {formatDateWindow(windowStart, DAYS_IN_STRIP)}
-          {loading && <span className="ml-2 normal-case tracking-normal text-foreground/35">· обновляем…</span>}
-        </p>
+    <section
+      aria-label="Выбор дня"
+      className="rounded-2xl border border-foreground/10 bg-background p-2 sm:p-2.5"
+    >
+      <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+        <div className="flex min-w-0 items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => onShiftWindow(-DAYS_SHIFT)}
+            aria-label="Предыдущие дни"
+            title="Предыдущие дни"
+            className={`${iconButtonClass} h-7 w-7`}
+          >
+            <ChevronLeftIcon className="h-4 w-4" />
+          </button>
+          <p className="min-w-0 truncate px-0.5 text-[11px] font-medium uppercase tracking-wider text-foreground/40">
+            {formatDateWindow(windowStart, DAYS_IN_STRIP)}
+            {loading && (
+              <span className="ml-1.5 normal-case tracking-normal text-foreground/35">
+                · обновляем…
+              </span>
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => onShiftWindow(DAYS_SHIFT)}
+            aria-label="Следующие дни"
+            title="Следующие дни"
+            className={`${iconButtonClass} h-7 w-7`}
+          >
+            <ChevronRightIcon className="h-4 w-4" />
+          </button>
+        </div>
+
         {showTodayAction && (
           <button
             type="button"
             onClick={onToday}
-            className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium text-accent transition-colors hover:bg-accent/10"
+            className="shrink-0 rounded-full px-2 py-1 text-[11px] font-medium text-accent transition-colors hover:bg-accent/10"
           >
-            К сегодняшнему дню
+            <span className="sm:hidden">Сегодня</span>
+            <span className="hidden sm:inline">К сегодняшнему дню</span>
           </button>
         )}
       </div>
 
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onShiftWindow(-DAYS_SHIFT)}
-          aria-label="Предыдущие дни"
-          title="Предыдущие дни"
-          className={`${iconButtonClass} h-9 w-9`}
-        >
-          <ChevronLeftIcon className="h-5 w-5" />
-        </button>
-
-        <div
-          ref={scrollRef}
-          className="fp-no-scrollbar relative min-w-0 flex-1 overflow-x-auto"
-        >
-          <div className="flex w-max gap-1.5 px-0.5 py-0.5">
-            {days.map((iso) => {
-              const chip = getDayChip(iso);
-              const active = iso === selectedDate;
-              const isToday = iso === todayIso;
-              const count = counts.get(iso) ?? 0;
-              return (
-                <button
-                  key={iso}
-                  ref={(node) => {
-                    chipRefs.current[iso] = node;
-                  }}
-                  type="button"
-                  onClick={() => onSelect(iso)}
-                  aria-pressed={active}
-                  aria-label={`${formatDateLong(iso, todayIso)}, ${count > 0 ? `${count} планов` : "планов нет"}`}
-                  className={`relative flex w-[62px] shrink-0 flex-col items-center rounded-xl px-1 pb-1.5 pt-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:w-[66px] ${
+      <div
+        ref={scrollRef}
+        className="fp-no-scrollbar relative overflow-x-auto"
+      >
+        <div className="flex w-max gap-1.5 px-0.5 py-0.5">
+          {days.map((iso) => {
+            const chip = getDayChip(iso);
+            const active = iso === selectedDate;
+            const isToday = iso === todayIso;
+            const count = counts.get(iso) ?? 0;
+            return (
+              <button
+                key={iso}
+                ref={(node) => {
+                  chipRefs.current[iso] = node;
+                }}
+                type="button"
+                onClick={() => onSelect(iso)}
+                aria-pressed={active}
+                aria-label={`${formatDateLong(iso, todayIso)}, ${
+                  count > 0 ? `${count} планов` : "планов нет"
+                }`}
+                className={`relative flex w-[58px] shrink-0 flex-col items-center rounded-xl px-1 pb-1.5 pt-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:w-[66px] ${
+                  active
+                    ? "bg-accent text-accent-contrast shadow-sm"
+                    : isToday
+                      ? "bg-accent/[0.07] text-foreground hover:bg-accent/[0.12]"
+                      : "text-foreground/65 hover:bg-foreground/5 hover:text-foreground"
+                }`}
+              >
+                <span
+                  className={`text-[10px] font-medium uppercase leading-none tracking-wider ${
                     active
-                      ? "bg-accent text-accent-contrast shadow-sm"
+                      ? "text-accent-contrast/75"
                       : isToday
-                        ? "bg-accent/[0.07] text-foreground hover:bg-accent/[0.12]"
-                        : "text-foreground/65 hover:bg-foreground/5 hover:text-foreground"
+                        ? "text-accent"
+                        : "text-foreground/40"
                   }`}
                 >
+                  {isToday ? "сегодня" : chip.weekday}
+                </span>
+                <span className="mt-1 text-lg font-semibold leading-none tabular-nums">
+                  {chip.day}
+                </span>
+                <span
+                  className={`mt-1 text-[10px] leading-none ${
+                    active ? "text-accent-contrast/75" : "text-foreground/40"
+                  }`}
+                >
+                  {chip.month}
+                </span>
+                {count > 0 ? (
                   <span
-                    className={`text-[10px] font-medium uppercase leading-none tracking-wider ${
+                    className={`mt-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-semibold leading-none tabular-nums ${
                       active
-                        ? "text-accent-contrast/75"
-                        : isToday
-                          ? "text-accent"
-                          : "text-foreground/40"
+                        ? "bg-accent-contrast/20 text-accent-contrast"
+                        : "bg-accent/10 text-accent"
                     }`}
                   >
-                    {isToday ? "сегодня" : chip.weekday}
+                    {count}
                   </span>
-                  <span className="mt-1 text-lg font-semibold leading-none tabular-nums">
-                    {chip.day}
-                  </span>
-                  <span
-                    className={`mt-1 text-[10px] leading-none ${
-                      active ? "text-accent-contrast/75" : "text-foreground/40"
-                    }`}
-                  >
-                    {chip.month}
-                  </span>
-                  {count > 0 ? (
-                    <span
-                      className={`mt-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-semibold leading-none tabular-nums ${
-                        active
-                          ? "bg-accent-contrast/20 text-accent-contrast"
-                          : "bg-accent/10 text-accent"
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  ) : (
-                    <span className="mt-1.5 h-4" aria-hidden="true" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                ) : (
+                  <span className="mt-1.5 h-4" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
         </div>
-
-        <button
-          type="button"
-          onClick={() => onShiftWindow(DAYS_SHIFT)}
-          aria-label="Следующие дни"
-          title="Следующие дни"
-          className={`${iconButtonClass} h-9 w-9`}
-        >
-          <ChevronRightIcon className="h-5 w-5" />
-        </button>
       </div>
     </section>
   );

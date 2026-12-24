@@ -1,5 +1,5 @@
 export const inputClass =
-  "w-full rounded-lg border border-foreground/15 bg-transparent px-3 py-2 text-sm outline-none transition-colors placeholder:text-foreground/35 focus:border-accent/70 focus:ring-2 focus:ring-accent/15 disabled:cursor-not-allowed disabled:opacity-50";
+  "w-full rounded-lg border border-foreground/15 bg-transparent px-3 py-2 text-base outline-none transition-colors placeholder:text-foreground/35 focus:border-accent/70 focus:ring-2 focus:ring-accent/15 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm";
 
 export const selectClass = `${inputClass} fp-select appearance-none pr-8`;
 

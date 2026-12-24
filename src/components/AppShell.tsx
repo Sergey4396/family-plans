@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { useFamily } from "@/components/FamilyProvider";
 import BrandMark from "@/components/BrandMark";
+import ChatView from "@/components/ChatView";
 import HomeView from "@/components/HomeView";
 import Landing from "@/components/Landing";
 import Onboarding from "@/components/Onboarding";
@@ -11,20 +12,31 @@ import SettingsView from "@/components/settings/SettingsView";
 import {
   CalendarIcon,
   LogOutIcon,
+  MessageIcon,
   SettingsIcon,
 } from "@/components/icons";
 import { getInitials } from "@/lib/format";
 import { primaryButtonClass, secondaryButtonClass } from "@/lib/styles";
 
-export type ViewKey = "home" | "settings";
+export type ViewKey = "home" | "chat" | "settings";
 
-const NAV_ITEMS: Array<{
+type NavItem = {
   key: ViewKey;
   href: string;
   label: string;
   icon: typeof CalendarIcon;
-}> = [
+};
+
+/** Верхняя навигация на компьютере: общий чат и так на главной справа. */
+const DESKTOP_NAV_ITEMS: NavItem[] = [
   { key: "home", href: "/", label: "Расписание", icon: CalendarIcon },
+  { key: "settings", href: "/settings/", label: "Настройки", icon: SettingsIcon },
+];
+
+/** Нижняя навигация на телефоне: чат вынесен в отдельную вкладку. */
+const MOBILE_NAV_ITEMS: NavItem[] = [
+  { key: "home", href: "/", label: "Планы", icon: CalendarIcon },
+  { key: "chat", href: "/chat/", label: "Чат", icon: MessageIcon },
   { key: "settings", href: "/settings/", label: "Настройки", icon: SettingsIcon },
 ];
 
@@ -128,9 +140,17 @@ function Workspace({ view }: { view: ViewKey }) {
     "Участник";
   const initials = getInitials(myName);
 
+  const isChat = view === "chat";
+
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 border-b border-foreground/10 bg-background/85 backdrop-blur-md">
+    <div
+      className={
+        isChat
+          ? "flex h-dvh flex-col overflow-hidden"
+          : "flex min-h-dvh flex-col"
+      }
+    >
+      <header className="sticky top-0 z-30 shrink-0 border-b border-foreground/10 bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
           <Link
             href="/"
@@ -151,7 +171,7 @@ function Workspace({ view }: { view: ViewKey }) {
             aria-label="Разделы"
             className="hidden items-center gap-1 rounded-full border border-foreground/10 bg-foreground/[0.02] p-1 lg:flex"
           >
-            {NAV_ITEMS.map((item) => {
+            {DESKTOP_NAV_ITEMS.map((item) => {
               const active = item.key === view;
               return (
                 <Link
@@ -202,8 +222,15 @@ function Workspace({ view }: { view: ViewKey }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-16">
+      <main
+        className={
+          isChat
+            ? "mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-3 pb-[calc(4.25rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 lg:max-w-4xl lg:pb-8 lg:pt-6"
+            : "mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-16"
+        }
+      >
         {view === "home" && <HomeView />}
+        {view === "chat" && <ChatView />}
         {view === "settings" && <SettingsView />}
       </main>
 
@@ -212,10 +239,10 @@ function Workspace({ view }: { view: ViewKey }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-foreground/10 bg-background/90 backdrop-blur-md lg:hidden"
       >
         <div
-          className="grid grid-cols-2"
+          className="grid grid-cols-3"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
-          {NAV_ITEMS.map((item) => {
+          {MOBILE_NAV_ITEMS.map((item) => {
             const active = item.key === view;
             return (
               <Link

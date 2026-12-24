@@ -381,7 +381,7 @@ export default function ChatThread({
             maxLength={MAX_MESSAGE_LENGTH}
             placeholder={placeholder}
             aria-label={placeholder}
-            className="max-h-28 min-h-[42px] flex-1 resize-none rounded-xl border border-foreground/15 bg-transparent px-3.5 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-foreground/35 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+            className="max-h-28 min-h-[42px] flex-1 resize-none rounded-xl border border-foreground/15 bg-transparent px-3.5 py-2.5 text-base leading-relaxed outline-none transition-colors placeholder:text-foreground/35 focus:border-accent/70 focus:ring-2 focus:ring-accent/15 sm:text-sm"
           />
           <button
             type="submit"
