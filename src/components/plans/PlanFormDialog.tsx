@@ -53,7 +53,6 @@ import type { Member, Plan, PlanInput } from "@/lib/types";
 
 type PlanFormDialogProps = {
   mode: "create" | "edit";
-  familyId: string;
   currentUserId: string;
   members: Member[];
   todayIso: string;
@@ -83,7 +82,6 @@ const transportToggleBase =
 
 export default function PlanFormDialog({
   mode,
-  familyId,
   currentUserId,
   members,
   todayIso,
@@ -158,12 +156,9 @@ export default function PlanFormDialog({
       setConflictLoading(true);
       setConflictError(null);
       try {
-        const data = await fetchPlans(
-          familyId,
-          dayStartIso(date),
-          nextDayStartIso(date),
-          { withMessageCounts: false },
-        );
+        const data = await fetchPlans(dayStartIso(date), nextDayStartIso(date), {
+          withMessageCounts: false,
+        });
         if (cancelled) {
           return;
         }
@@ -185,7 +180,7 @@ export default function PlanFormDialog({
     return () => {
       cancelled = true;
     };
-  }, [familyId, date]);
+  }, [date]);
 
   const draftInterval = useMemo(() => {
     const start = combineDateTime(date, startTime);
@@ -312,7 +307,7 @@ export default function PlanFormDialog({
       if (isEdit && editingPlan) {
         await updatePlan(editingPlan.id, input);
       } else {
-        await createPlan(familyId, currentUserId, input);
+        await createPlan(input);
       }
       onSaved(date);
     } catch (err) {

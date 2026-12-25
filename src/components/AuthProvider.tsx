@@ -9,71 +9,144 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { User } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
+import {
+  apiRequest,
+  initAuthToken,
+  isApiConfigured,
+  setAuthToken,
+  setUnauthorizedHandler,
+} from "@/lib/apiClient";
+
+export type AuthUser = {
+  id: string;
+  email: string;
+  displayName: string;
+};
 
 type AuthContextValue = {
-  user: User | null;
+  user: AuthUser | null;
   loading: boolean;
-  /** Имя для приветствия: из регистрации, иначе email. */
+  /** Имя для приветствия. */
   displayName: string;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (name: string, email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState<boolean>(() => Boolean(supabase));
+type AuthResponse = {
+  token: string;
+  user: AuthUser;
+};
 
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState<boolean>(() => isApiConfigured);
+
+  // Восстанавливаем сессию по токену из localStorage.
   useEffect(() => {
-    if (!supabase) {
+    if (!isApiConfigured) {
       return;
     }
 
     let active = true;
+    setUnauthorizedHandler(() => {
+      if (active) {
+        setAuthToken(null);
+        setUser(null);
+      }
+    });
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) {
+    const token = initAuthToken();
+
+    async function restore() {
+      if (!token) {
+        if (active) {
+          setLoading(false);
+        }
         return;
       }
-      setUser(data.session?.user ?? null);
-      setLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
+      try {
+        const result = await apiRequest<{ user: AuthUser }>("/api/auth/me");
+        if (active) {
+          setUser(result.user);
+        }
+      } catch {
+        if (active) {
+          setAuthToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+    void restore();
 
     return () => {
       active = false;
-      subscription.unsubscribe();
+      setUnauthorizedHandler(null);
     };
   }, []);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    const result = await apiRequest<AuthResponse>("/api/auth/login", {
+      method: "POST",
+      body: { email, password },
+      auth: false,
+    });
+    setAuthToken(result.token);
+    setUser(result.user);
+  }, []);
+
+  const signUp = useCallback(
+    async (name: string, email: string, password: string) => {
+      const result = await apiRequest<AuthResponse>("/api/auth/register", {
+        method: "POST",
+        body: { displayName: name, email, password },
+        auth: false,
+      });
+      setAuthToken(result.token);
+      setUser(result.user);
+    },
+    [],
+  );
 
   const signOut = useCallback(async () => {
-    if (!supabase) {
-      return;
+    try {
+      await apiRequest("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Даже если сервер недоступен, локально выходим из аккаунта.
+    } finally {
+      setAuthToken(null);
+      setUser(null);
     }
-    await supabase.auth.signOut();
   }, []);
 
-  const value = useMemo<AuthContextValue>(() => {
-    const metadataName =
-      typeof user?.user_metadata?.display_name === "string"
-        ? user.user_metadata.display_name.trim()
-        : "";
+  const refreshUser = useCallback(async () => {
+    try {
+      const result = await apiRequest<{ user: AuthUser }>("/api/auth/me");
+      setUser(result.user);
+    } catch {
+      // Игнорируем: если сессия истекла, обработчик 401 уже разлогинил пользователя.
+    }
+  }, []);
 
-    return {
+  const value = useMemo<AuthContextValue>(
+    () => ({
       user,
       loading,
-      displayName: metadataName || user?.email || "",
+      displayName: user?.displayName || user?.email || "",
+      signIn,
+      signUp,
       signOut,
-    };
-  }, [user, loading, signOut]);
+      refreshUser,
+    }),
+    [user, loading, signIn, signUp, signOut, refreshUser],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

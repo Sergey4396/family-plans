@@ -12,8 +12,8 @@ import {
 } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import * as api from "@/lib/api";
+import { isApiConfigured } from "@/lib/apiClient";
 import { translateError } from "@/lib/errors";
-import { supabase } from "@/lib/supabase";
 import type { Family, FamilyRole, Member } from "@/lib/types";
 
 type FamilyContextValue = {
@@ -53,7 +53,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
   );
 
   const loadAll = useCallback(
-    async (uid: string) => {
+    async () => {
       const seq = ++requestRef.current;
 
       // Даём эффекту возможность отмениться, если пользователь успел выйти
@@ -63,9 +63,9 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (!supabase) {
+      if (!isApiConfigured) {
         setLoading(false);
-        setError("Подключение к Supabase не настроено: проверьте .env.local.");
+        setError("Подключение к API не настроено: проверьте NEXT_PUBLIC_API_URL.");
         return;
       }
 
@@ -73,8 +73,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       setError(null);
 
       try {
-        await api.ensureProfile();
-        const membership = await api.loadMembership(uid);
+        const membership = await api.loadMembership();
 
         if (seq !== requestRef.current) {
           return;
@@ -87,7 +86,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
           return;
         }
 
-        const membersData = await api.fetchMembers(membership.family.id);
+        const membersData = await api.fetchMembers();
 
         if (seq !== requestRef.current) {
           return;
@@ -136,11 +135,10 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    const uid = userId;
     async function start() {
       await Promise.resolve();
       if (!cancelled) {
-        await loadAll(uid);
+        await loadAll();
       }
     }
     void start();
@@ -152,7 +150,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
 
   const refreshFamily = useCallback(async () => {
     if (userId) {
-      await loadAll(userId);
+      await loadAll();
     }
   }, [userId, loadAll]);
 
@@ -161,7 +159,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
     if (!familyId) {
       return;
     }
-    const data = await api.fetchMembers(familyId);
+    const data = await api.fetchMembers();
     if (familyIdRef.current === familyId) {
       setMembers(data);
     }

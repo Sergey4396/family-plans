@@ -75,7 +75,7 @@ export function addDays(iso: string, days: number): string {
   return toISODate(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days));
 }
 
-/** Начало локальных суток в виде ISO-строки UTC (для запросов к Supabase). */
+/** Начало локальных суток в виде ISO-строки UTC (для запросов к API). */
 export function dayStartIso(iso: string): string {
   const date = parseISODate(iso);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0).toISOString();

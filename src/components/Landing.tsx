@@ -12,7 +12,7 @@ import {
   SparklesIcon,
   UsersIcon,
 } from "@/components/icons";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { isApiConfigured } from "@/lib/apiClient";
 import {
   errorBoxClass,
   primaryButtonClass,
@@ -114,11 +114,11 @@ export default function Landing() {
         </div>
       </header>
 
-      {!isSupabaseConfigured && (
+      {!isApiConfigured && (
         <div className="mx-auto w-full max-w-5xl px-4 pb-2 sm:px-6">
           <p className={errorBoxClass}>
-            Подключение к Supabase не настроено: скопируйте <code>.env.example</code> в{" "}
-            <code>.env.local</code> и укажите URL и anon-ключ проекта.
+            Подключение к API не настроено: скопируйте <code>.env.example</code> в{" "}
+            <code>.env.local</code> и укажите <code>NEXT_PUBLIC_API_URL</code>.
           </p>
         </div>
       )}
@@ -156,8 +156,8 @@ export default function Landing() {
             </div>
             <p className="mt-4 flex items-start gap-1.5 text-xs leading-relaxed text-foreground/45">
               <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-              Аккаунт общий с другими приложениями, а семья и код приглашения в
-              «Семейных планах» — свои.
+              Свой аккаунт для «Семейных планов»: данные хранятся на российском
+              хостинге Timeweb и работают без VPN.
             </p>
           </div>
 
@@ -329,7 +329,7 @@ export default function Landing() {
       <footer className="border-t border-foreground/10">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 py-5 text-xs text-foreground/45 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span>Семейные планы</span>
-          <span>Данные хранятся в вашем проекте Supabase</span>
+          <span>Данные хранятся на российском хостинге Timeweb</span>
         </div>
       </footer>
 

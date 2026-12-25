@@ -1,14 +1,10 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/AuthProvider";
+import { isApiConfigured } from "@/lib/apiClient";
 import { translateError } from "@/lib/errors";
-import {
-  errorBoxClass,
-  inputClass,
-  primaryButtonClass,
-  successBoxClass,
-} from "@/lib/styles";
+import { errorBoxClass, inputClass, primaryButtonClass } from "@/lib/styles";
 
 export type AuthMode = "signin" | "signup";
 
@@ -18,12 +14,12 @@ type AuthDialogProps = {
 };
 
 export default function AuthDialog({ initialMode, onClose }: AuthDialogProps) {
+  const { signIn, signUp } = useAuth();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -46,16 +42,14 @@ export default function AuthDialog({ initialMode, onClose }: AuthDialogProps) {
   function switchMode(nextMode: AuthMode) {
     setMode(nextMode);
     setError(null);
-    setNotice(null);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setNotice(null);
 
-    if (!isSupabaseConfigured || !supabase) {
-      setError("Авторизация пока не настроена: не заданы ключи Supabase.");
+    if (!isApiConfigured) {
+      setError("Авторизация пока не настроена: не указан адрес API.");
       return;
     }
 
@@ -64,40 +58,15 @@ export default function AuthDialog({ initialMode, onClose }: AuthDialogProps) {
       const cleanEmail = email.trim();
 
       if (mode === "signin") {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
-        });
-        if (signInError) {
-          throw signInError;
-        }
-        onClose();
-        return;
-      }
-
-      const cleanName = name.trim();
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-        options: {
-          data: { display_name: cleanName },
-          emailRedirectTo: window.location.origin,
-        },
-      });
-      if (signUpError) {
-        throw signUpError;
-      }
-
-      if (data.session) {
-        onClose();
+        await signIn(cleanEmail, password);
       } else {
-        setPassword("");
-        setNotice(
-          `Мы отправили письмо на ${cleanEmail}. Перейдите по ссылке из него, чтобы подтвердить аккаунт, а затем войдите.`,
-        );
+        await signUp(name.trim(), cleanEmail, password);
       }
+      onClose();
     } catch (err) {
-      setError(translateError(err, "Не удалось войти. Проверьте данные и попробуйте ещё раз."));
+      setError(
+        translateError(err, "Не удалось войти. Проверьте данные и попробуйте ещё раз."),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -214,12 +183,6 @@ export default function AuthDialog({ initialMode, onClose }: AuthDialogProps) {
             </p>
           )}
 
-          {notice && (
-            <p role="status" className={successBoxClass}>
-              {notice}
-            </p>
-          )}
-
           <button
             type="submit"
             disabled={submitting}
@@ -232,7 +195,7 @@ export default function AuthDialog({ initialMode, onClose }: AuthDialogProps) {
         <p className="mt-4 text-center text-xs leading-relaxed text-foreground/45">
           {isSignUp
             ? "Уже есть аккаунт? Переключитесь на вкладку «Войти»."
-            : "Аккаунт общий с другими приложениями — входить можно с тем же email."}
+            : "Аккаунт «Семейных планов» хранится на российском хостинге Timeweb."}
         </p>
       </div>
     </div>

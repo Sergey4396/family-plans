@@ -54,9 +54,8 @@ const PLANS_REFRESH_MS = 10000;
 
 export default function HomeView() {
   const { user } = useAuth();
-  const { family, members } = useFamily();
+  const { members } = useFamily();
   const userId = user?.id ?? "";
-  const familyId = family?.id ?? "";
 
   const [todayIso, setTodayIso] = useState(() => toISODate(new Date()));
   const [windowStart, setWindowStart] = useState(todayIso);
@@ -71,7 +70,7 @@ export default function HomeView() {
   const [detailPlanId, setDetailPlanId] = useState<string | null>(null);
   const [formState, setFormState] = useState<FormState | null>(null);
 
-  const generalChat = useGeneralChat(familyId, userId);
+  const generalChat = useGeneralChat();
 
   useEffect(() => {
     windowStartRef.current = windowStart;
@@ -99,9 +98,6 @@ export default function HomeView() {
 
   const loadPlans = useCallback(
     async (startDate: string, options: { silent?: boolean } = {}) => {
-      if (!familyId) {
-        return;
-      }
       const seq = ++plansSeqRef.current;
       if (!options.silent) {
         setPlansLoading(true);
@@ -109,7 +105,6 @@ export default function HomeView() {
       setPlansError(null);
       try {
         const data = await fetchPlans(
-          familyId,
           dayStartIso(startDate),
           dayStartIso(addDays(startDate, DAYS_IN_STRIP)),
         );
@@ -128,7 +123,7 @@ export default function HomeView() {
         }
       }
     },
-    [familyId],
+    [],
   );
 
   useEffect(() => {
@@ -481,7 +476,6 @@ export default function HomeView() {
               : `create-${formState.date}`
           }
           mode={formState.mode}
-          familyId={familyId}
           currentUserId={userId}
           members={members}
           todayIso={todayIso}

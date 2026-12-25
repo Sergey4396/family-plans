@@ -167,13 +167,13 @@ export default function PlanDetailDialog({
   const handleSend = useCallback(
     async (body: string) => {
       loadSeqRef.current++;
-      const created = await sendPlanMessage(plan.id, currentUserId, body);
+      const created = await sendPlanMessage(plan.id, body);
       if (messagesRef.current.some((message) => message.id === created.id)) {
         return;
       }
       applyMessages([...messagesRef.current, created]);
     },
-    [plan.id, currentUserId, applyMessages],
+    [plan.id, applyMessages],
   );
 
   const handleDeleteMessage = useCallback(

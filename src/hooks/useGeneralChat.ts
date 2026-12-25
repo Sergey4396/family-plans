@@ -24,7 +24,7 @@ export type GeneralChatState = {
  * Общий чат семьи: первая загрузка, тихое обновление раз в 4 секунды, пока
  * вкладка видима, отправка и удаление своих сообщений.
  */
-export function useGeneralChat(familyId: string, userId: string): GeneralChatState {
+export function useGeneralChat(): GeneralChatState {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,16 +34,13 @@ export function useGeneralChat(familyId: string, userId: string): GeneralChatSta
 
   const load = useCallback(
     async (mode: "initial" | "silent") => {
-      if (!familyId) {
-        return;
-      }
       const seq = ++seqRef.current;
       if (mode === "initial") {
         setLoading(true);
         setError(null);
       }
       try {
-        const data = await fetchGeneralMessages(familyId);
+        const data = await fetchGeneralMessages();
         if (seq !== seqRef.current) {
           return;
         }
@@ -63,7 +60,7 @@ export function useGeneralChat(familyId: string, userId: string): GeneralChatSta
         }
       }
     },
-    [familyId],
+    [],
   );
 
   useEffect(() => {
@@ -98,21 +95,18 @@ export function useGeneralChat(familyId: string, userId: string): GeneralChatSta
     };
   }, [load]);
 
-  const sendMessage = useCallback(
-    async (body: string) => {
-      seqRef.current++;
-      const created = await sendGeneralMessage(familyId, userId, body);
-      const current = messagesRef.current;
-      if (current.some((message) => message.id === created.id)) {
-        return;
-      }
-      const next = [...current, created];
-      messagesRef.current = next;
-      setMessages(next);
-      setError(null);
-    },
-    [familyId, userId],
-  );
+  const sendMessage = useCallback(async (body: string) => {
+    seqRef.current++;
+    const created = await sendGeneralMessage(body);
+    const current = messagesRef.current;
+    if (current.some((message) => message.id === created.id)) {
+      return;
+    }
+    const next = [...current, created];
+    messagesRef.current = next;
+    setMessages(next);
+    setError(null);
+  }, []);
 
   const deleteMessage = useCallback(async (messageId: string) => {
     seqRef.current++;

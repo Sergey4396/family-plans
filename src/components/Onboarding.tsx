@@ -196,9 +196,8 @@ export default function Onboarding() {
           </div>
 
           <div className="mt-6 rounded-xl border border-foreground/10 bg-foreground/[0.02] px-4 py-3 text-center text-xs leading-relaxed text-foreground/50">
-            У «Семейных планов» своя семья и свой код приглашения — они не пересекаются
-            с «Семейным бюджетом». Если вы уже состоите в семье там, здесь создайте
-            семью заново или присоединитесь по коду из планов.
+            «Семейные планы» — отдельное пространство: свой аккаунт, своя семья и
+            свой код приглашения. Аккаунты других приложений здесь не используются.
           </div>
 
           <p className="mt-4 text-center text-xs text-foreground/45">

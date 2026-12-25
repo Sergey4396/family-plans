@@ -7,10 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx tools/test-logic.mts"
+    "test": "tsx tools/test-logic.mts",
+    "dev:api": "npm run dev --prefix server",
+    "build:api": "npm run build --prefix server",
+    "typecheck:api": "npm run typecheck --prefix server"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.1",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

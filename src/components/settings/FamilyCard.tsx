@@ -98,7 +98,7 @@ export default function FamilyCard() {
     setNameBusy(true);
     setNameError(null);
     try {
-      await renameFamily(family.id, name);
+      await renameFamily(name);
       await refreshFamily();
       setEditingName(false);
     } catch (err) {
@@ -116,13 +116,13 @@ export default function FamilyCard() {
     setConfirmError(null);
     try {
       if (confirm.type === "regenerate") {
-        await regenerateInviteCode(family.id);
+        await regenerateInviteCode();
         await refreshFamily();
       } else if (confirm.type === "remove") {
-        await removeMember(family.id, confirm.member.userId);
+        await removeMember(confirm.member.userId);
         await refreshMembers();
       } else {
-        await leaveFamily(family.id);
+        await leaveFamily();
         await refreshFamily();
       }
       setConfirm(null);

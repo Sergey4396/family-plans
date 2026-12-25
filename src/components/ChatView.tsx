@@ -11,10 +11,9 @@ import { toISODate } from "@/lib/dates";
 export default function ChatView() {
   const { user } = useAuth();
   const { family, members } = useFamily();
-  const familyId = family?.id ?? "";
   const userId = user?.id ?? "";
 
-  const chat = useGeneralChat(familyId, userId);
+  const chat = useGeneralChat();
   const todayIso = toISODate(new Date());
 
   return (
