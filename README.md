@@ -236,10 +236,13 @@ npm run build       # статический экспорт в out/
 ## Деплой на Timeweb Cloud
 
 - **Фронтенд:** App Platform, приложение `family-plans`, ID `316189`,
-  https://sergey4396-family-plans-c69b.twc1.net. Статический экспорт (`/out`),
-  переменная `NEXT_PUBLIC_API_URL=https://fp.109.73.194.197.sslip.io` задана в
-  настройках приложения до сборки. Автодеплой выключен: после пуша нужно
-  запустить деплой в панели или через API Timeweb.
+  основной адрес https://familyplans.riabinin.net (внешний домен привязан в
+  настройках приложения; A-запись `familyplans.riabinin.net → 178.209.127.53`),
+  технический адрес https://sergey4396-family-plans-c69b.twc1.net. Статический
+  экспорт (`/out`), переменная
+  `NEXT_PUBLIC_API_URL=https://fp.109.73.194.197.sslip.io` задана в настройках
+  приложения до сборки. Автодеплой выключен: после пуша нужно запустить деплой
+  в панели или через API Timeweb.
 - **API и PostgreSQL:** существующий облачный сервер Timeweb `Honest Linnet`
   (`109.73.194.197`, Ubuntu 24.04, 1 CPU / 1 ГБ RAM / 15 ГБ), на котором также
   работают трейд-бот и тинькофф-бот. После установки PostgreSQL + API + Caddy
